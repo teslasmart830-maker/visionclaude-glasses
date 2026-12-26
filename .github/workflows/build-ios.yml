@@ -1,0 +1,35 @@
+# Builds an unsigned .ipa for people without a Mac. Sign it with your own Apple ID when sideloading.
+name: Build iOS app
+on:
+  push:
+    branches: [ci/build-ios-app]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: command -v xcodegen || brew install xcodegen
+      - name: Build
+        working-directory: ClaudeVision/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project ClaudeVision.xcodeproj -scheme ClaudeVision -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build -quiet
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/ClaudeVision.app" Payload/
+          zip -qry VisionClaude-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VisionClaude-unsigned
+          path: VisionClaude-unsigned.ipa
+          if-no-files-found: error
