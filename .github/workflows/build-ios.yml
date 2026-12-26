@@ -7,7 +7,11 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel] # separate pools; either result works
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
@@ -30,6 +34,6 @@ jobs:
           zip -qry VisionClaude-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: VisionClaude-unsigned
+          name: VisionClaude-unsigned-${{ matrix.os }}
           path: VisionClaude-unsigned.ipa
           if-no-files-found: error
